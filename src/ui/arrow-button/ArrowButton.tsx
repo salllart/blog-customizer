@@ -4,7 +4,7 @@ import arrow from 'src/images/arrow.svg';
 import styles from './ArrowButton.module.scss';
 
 /** Функция для обработки открытия/закрытия формы */
-export type OnClick = () => void;
+export type OnClick = (e: React.MouseEvent) => void;
 
 type ArrowButtonProps = {
   isOpen: boolean;
