@@ -25,7 +25,7 @@ export const App = (): React.JSX.Element => {
         } as CSSProperties
       }
     >
-      <ArticleParamsForm setter={setArticleState} />
+      <ArticleParamsForm setArticleState={setArticleState} />
       <Article />
     </main>
   );

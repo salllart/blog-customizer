@@ -1,5 +1,5 @@
 import { clsx } from 'clsx';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import {
   fontFamilyOptions,
   fontSizeOptions,
@@ -20,27 +20,36 @@ import type { OptionType, ArticleStateType } from 'src/constants/articleProps';
 import styles from './ArticleParamsForm.module.scss';
 
 type ArticleParamsFormProps = {
-  setter: (state: ArticleStateType) => void;
+  setArticleState: (state: ArticleStateType) => void;
 };
 
 export const ArticleParamsForm = ({
-  setter,
+  setArticleState,
 }: ArticleParamsFormProps): React.JSX.Element => {
-  const [isOpen, setIsOpen] = useState<boolean>(false);
+  const [formIsOpen, setFormIsOpen] = useState<boolean>(false);
   const [paramsForm, setParamsForm] = useState<ArticleStateType>(defaultArticleState);
 
-  const close = (): void => setIsOpen(false);
+  const menuRef = useRef<HTMLDivElement>(null);
+
+  const handleArrowButtonClick = (): void => setFormIsOpen((prev) => !prev);
 
   useEffect(() => {
-    if (isOpen) {
-      window.addEventListener('click', close);
-    } else {
-      window.removeEventListener('click', close);
-    }
-    return (): void => window.removeEventListener('click', close);
-  }, [isOpen]);
+    if (!formIsOpen) return;
 
-  const paramHandler =
+    const handleOutsideClick = (event: MouseEvent): void => {
+      const { target } = event;
+      if (target instanceof Node && !menuRef.current?.contains(target)) {
+        console.log(menuRef.current, menuRef.current?.contains(target));
+        formIsOpen && setFormIsOpen(false);
+      }
+    };
+
+    window.addEventListener('mousedown', handleOutsideClick);
+
+    return (): void => window.removeEventListener('mousedown', handleOutsideClick);
+  }, [formIsOpen]);
+
+  const createHandlerChangeParam =
     (param: keyof ArticleStateType) =>
     (selected: OptionType): void => {
       setParamsForm((prevParamsForm): ArticleStateType => {
@@ -48,31 +57,22 @@ export const ArticleParamsForm = ({
       });
     };
 
-  const onApply = (e: React.FormEvent<HTMLFormElement>): void => {
+  const handleSubmit = (e: React.FormEvent<HTMLFormElement>): void => {
     e.preventDefault();
-    setter(paramsForm);
+    setArticleState(paramsForm);
   };
 
-  const onClear = (): void => {
+  const handleReset = (): void => {
     setParamsForm(defaultArticleState);
-    setter(defaultArticleState);
+    setArticleState(defaultArticleState);
   };
 
   return (
-    <>
-      <ArrowButton
-        isOpen={isOpen}
-        onClick={(e: React.MouseEvent) => {
-          e.stopPropagation();
-          setIsOpen(!isOpen);
-        }}
-      />
-      <aside
-        className={clsx(styles.container, { [styles.container_open]: isOpen })}
-        onClick={(e: React.MouseEvent) => e.stopPropagation()}
-      >
-        <form className={styles.form} onSubmit={onApply} onReset={onClear}>
-          <Text as="h1" size={45} weight={800} uppercase>
+    <div ref={menuRef}>
+      <ArrowButton isOpen={formIsOpen} onClick={handleArrowButtonClick} />
+      <aside className={clsx(styles.container, { [styles.container_open]: formIsOpen })}>
+        <form className={styles.form} onSubmit={handleSubmit} onReset={handleReset}>
+          <Text as="h2" size={31} weight={800} uppercase>
             Задайте параметры
           </Text>
 
@@ -80,7 +80,7 @@ export const ArticleParamsForm = ({
             options={fontFamilyOptions}
             selected={paramsForm.fontFamilyOption}
             title="Шрифт"
-            onChange={paramHandler('fontFamilyOption')}
+            onChange={createHandlerChangeParam('fontFamilyOption')}
           />
 
           <RadioGroup
@@ -88,14 +88,14 @@ export const ArticleParamsForm = ({
             options={fontSizeOptions}
             selected={paramsForm.fontSizeOption}
             title="Размер шрифта"
-            onChange={paramHandler('fontSizeOption')}
+            onChange={createHandlerChangeParam('fontSizeOption')}
           />
 
           <Select
             options={fontColors}
             selected={paramsForm.fontColor}
             title="Цвет шрифта"
-            onChange={paramHandler('fontColor')}
+            onChange={createHandlerChangeParam('fontColor')}
           />
 
           <Separator />
@@ -104,14 +104,14 @@ export const ArticleParamsForm = ({
             options={backgroundColors}
             selected={paramsForm.backgroundColor}
             title="Цвет фона"
-            onChange={paramHandler('backgroundColor')}
+            onChange={createHandlerChangeParam('backgroundColor')}
           />
 
           <Select
             options={contentWidthArr}
             selected={paramsForm.contentWidth}
             title="Ширина контента"
-            onChange={paramHandler('contentWidth')}
+            onChange={createHandlerChangeParam('contentWidth')}
           />
 
           <div className={styles.bottomContainer}>
@@ -120,6 +120,6 @@ export const ArticleParamsForm = ({
           </div>
         </form>
       </aside>
-    </>
+    </div>
   );
 };
