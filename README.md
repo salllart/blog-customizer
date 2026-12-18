@@ -52,3 +52,82 @@ npm run format
 ## Шаг третий. Обеспечьте передачу данных между формой и страницей
 
 Реализуйте по отдельности сохранение состояния страницы и состояние формы. Обеспечьте применение нового состояния после нажатия на «применить».
+
+## Моя реализация
+
+### Реализация формы
+
+Стили для блога, которые задаёт меню кастомизации, заданны c помощью CSS переменных в теге `main`. Компонент `App` хранит состояния стилей в `articleState`.
+
+```tsx
+// src/components/app/app.tsx
+export const App = (): React.JSX.Element => {
+  // Состояния стилей самой страницы
+  const [articleState, setArticleState] =
+    useState<ArticleStateType>(defaultArticleState);
+
+  return (
+    <main
+      className={clsx(styles.main)}
+      style={
+        {
+          '--font-family': articleState.fontFamilyOption.value,
+          '--font-size': articleState.fontSizeOption.value,
+          '--font-color': articleState.fontColor.value,
+          '--container-width': articleState.contentWidth.value,
+          '--bg-color': articleState.backgroundColor.value,
+        } as CSSProperties
+      }
+    >
+      {/* Передача родительского сеттера состояний  */}
+      <ArticleParamsForm setArticleState={setArticleState} />
+      <Article />
+    </main>
+  );
+};
+```
+Что бы меню могло задавать стили для страницы, мы передаём сеттер состояний стилей `setArticleState` в пропс дочернего компонента `ArticleParamsForm`, где дочерний компонент уже использует сеттер при нажатии кнопки "Применить" или "Сбросить".
+
+```tsx
+// src/components/article-params-form/ArticleParamsForm.tsx
+type ArticleParamsFormProps = {
+  setArticleState: (state: ArticleStateType) => void;
+};
+
+export const ArticleParamsForm = ({
+  setArticleState,
+}: ArticleParamsFormProps): React.JSX.Element => {
+
+  // Собственные состояния формы, что бы хранить их до нажатии кнопки "Применить"/"Сбросить".
+  const [paramsForm, setParamsForm] = useState<ArticleStateType>(defaultArticleState);
+  
+  /* Реализация обработчиков событий при выборе опций в форме */
+
+  // Обработчки формы, где используется родительский сеттер состояний setArticleState.
+  const handleSubmit = (e: React.FormEvent<HTMLFormElement>): void => {
+    e.preventDefault();
+    setArticleState(paramsForm);
+  };
+
+  const handleReset = (): void => {
+    setParamsForm(defaultArticleState);
+    setArticleState(defaultArticleState);
+  };
+
+  return ( /* Разметка копонента */ )
+
+```
+
+## Финальный результат.
+
+Что бы собрать проект запустите:
+```
+npm run build
+```
+
+Что бы запустить в режиме dev:
+```
+npm run start
+```
+
+**[Посмотреть демонстрационный результат](https://salllart-blog-customizer.netlify.app/) в интернете.**
